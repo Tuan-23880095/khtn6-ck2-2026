@@ -288,7 +288,7 @@
             const container = document.getElementById("questions-container");
             container.innerHTML = ""; // Xóa dữ liệu cũ
 
-            const startIndex = (sectionNum - 1) * 20;
+            const startIndex = (sectionNum - 1) * 10;
             const endIndex = sectionNum * 10;
 
             let allHtml = ""; // Biến để tích luỹ toàn bộ HTML của 20 câu hỏi
@@ -398,9 +398,9 @@
             const totalScore = scores.reduce((a, b) => a + b, 0);
             const totalTime = times.reduce((a, b) => a + b, 0);
 
-            document.getElementById("res-p1").innerText = `${scores[0]}/200 (${times[0]}s)`;
-            document.getElementById("res-p2").innerText = `${scores[1]}/200 (${times[1]}s)`;
-            document.getElementById("res-p3").innerText = `${scores[2]}/200 (${times[2]}s)`;
+            document.getElementById("res-p1").innerText = `${scores[0]}/100 (${times[0]}s)`;
+            document.getElementById("res-p2").innerText = `${scores[1]}/100 (${times[1]}s)`;
+            document.getElementById("res-p3").innerText = `${scores[2]}/100 (${times[2]}s)`;
             
             document.getElementById("final-score").innerText = totalScore;
             document.getElementById("final-time").innerText = totalTime;
