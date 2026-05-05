@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đua Top Giải Toán - Giành Pizza</title>
+    <script src="https://cdn.tailwindcss.com"></script> 
+    <script>
+          window.MathJax = {
+            tex: {
+              inlineMath: [['$', '$'], ['\\(', '\\)']],
+              displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            startup: {
+              typeset: false // Tắt tự động render lúc mới tải trang để tự gọi bằng JS
+            }
+          };
+        </script>
+        <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body class="bg-gray-100 font-sans h-screen flex flex-col">
+
+    <header class="bg-orange-500 text-white text-center p-4 shadow-md">
+        <h1 class="text-2xl font-bold">🍕 ĐẤU TRƯỜNG TOÁN HỌC - MỤC TIÊU PIZZA Toan 7🍕</h1>
+        <p class="text-sm">Quỹ Pizza: 300.000 VNĐ - Xếp hạng quyết định số tiền bạn phải đóng!</p>
+    </header>
+
+    <main class="flex-grow container mx-auto p-4 max-w-3xl">
+        
+        <div id="login-screen" class="bg-white p-6 rounded-lg shadow-lg text-center mt-10">
+            <h2 class="text-xl font-bold mb-4">Nhập tên để bắt đầu</h2>
+            <input type="text" id="studentName" placeholder="Ví dụ: Nguyễn Văn A" class="w-full p-3 border rounded mb-4 focus:outline-none focus:ring-2 focus:ring-orange-500">
+            <button onclick="startQuiz()" class="bg-orange-500 text-white font-bold py-3 px-6 rounded hover:bg-orange-600 transition duration-300 w-full">
+                VÀO PHẦN 1 VÀ TÍNH GIỜ
+            </button>
+        </div>
+
+        <div id="quiz-screen" class="hidden bg-white p-6 rounded-lg shadow-lg">
+            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                <div>
+                    <span class="font-bold text-lg block text-gray-700" id="display-name"></span>
+                    <span class="font-bold text-2xl text-orange-600" id="section-title">PHẦN 1: KHỞI ĐỘNG</span>
+                </div>
+                <div class="text-right">
+                    <span class="font-bold text-red-500 text-2xl">⏱ <span id="timer">0</span>s</span>
+                </div>
+            </div>
+            
+            <div id="questions-container" class="space-y-6 mt-4">
+                </div>
+
+            <button onclick="submitSection()" class="mt-8 bg-green-500 text-white font-bold py-3 px-6 rounded hover:bg-green-600 transition duration-300 w-full text-lg">
+                NỘP BÀI <span id="btn-submit-text">PHẦN 1</span>
+            </button>
+        </div>
+
+        <div id="break-screen" class="hidden bg-white p-6 rounded-lg shadow-lg text-center mt-10">
+            <h2 class="text-2xl font-bold mb-4 text-blue-600" id="break-title">Hoàn thành Phần 1!</h2>
+            <div class="bg-blue-50 p-4 rounded-lg mb-6 border border-blue-200">
+                <p class="text-lg">Điểm phần này: <span id="section-score" class="font-bold text-xl text-green-600"></span>/200</p>
+                <p class="text-lg">Thời gian chặng: <span id="section-time" class="font-bold text-xl text-red-500"></span> giây</p>
+            </div>
+            <button onclick="nextSection()" class="bg-orange-500 text-white font-bold py-3 px-6 rounded hover:bg-orange-600 transition duration-300 w-full text-lg shadow-md">
+                TIẾP TỤC CHIẾN ĐẤU 🚀
+            </button>
+        </div>
+
+        <div id="result-screen" class="hidden bg-white p-6 rounded-lg shadow-lg text-center mt-10 border-t-8 border-orange-500">
+            <h2 class="text-3xl font-bold mb-4 text-green-600">🎉 ĐÃ HOÀN THÀNH 3 CHẶNG! 🎉</h2>
+            <div class="bg-gray-100 p-4 rounded mb-6 text-left inline-block w-full max-w-sm">
+                <p class="mb-2">🔹 Điểm Phần 1: <span id="res-p1" class="font-bold"></span></p>
+                <p class="mb-2">🔹 Điểm Phần 2: <span id="res-p2" class="font-bold"></span></p>
+                <p class="mb-2 border-b pb-2">🔹 Điểm Phần 3: <span id="res-p3" class="font-bold"></span></p>
+                <p class="text-xl mt-2 text-green-700">🏆 TỔNG ĐIỂM: <span id="final-score" class="font-bold text-2xl"></span>/600</p>
+                <p class="text-xl mt-2 text-red-600">⏱ TỔNG THỜI GIAN: <span id="final-time" class="font-bold text-2xl"></span>s</p>
+            </div>
+            
+            <p class="text-md font-bold text-gray-700 mb-4" id="status-msg">Đang tổng hợp dữ liệu gửi về hệ thống thầy giáo...</p>
+        </div>
+
+    </main>
+
+    <script>
+        const GOOGLE_APP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzQv_yBuMyaGpkrSrsShm1rdlk9mhcqZBkHQ5x5MZAQpcHs1t4Ixdyuw6tShU3T-rEPiQ/exec";
+
+        const questions = [
+                     {
+              "type": "trac-nghiem",
+              "question": "Câu 1: Nấm nào dưới đây thuộc dạng nấm có hình mũ điển hình?",
+              "options": ["Nấm rơm", "Nấm men", "Nấm mốc", "Vi khuẩn"],
+              "correct": "Nấm rơm"
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 2: Khi một vận động viên bắn cung kéo căng dây cung và chuẩn bị thả, mũi tên nhận được năng lượng chủ yếu ở dạng nào?",
+              "options": ["Động năng", "Thế năng đàn hồi", "Năng lượng nhiệt", "Năng lượng hóa học"],
+              "correct": "Thế năng đàn hồi"
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 3: Đơn vị đo chiều dài trong hệ thống đo lường chính thức của nước ta hiện nay là gì?",
+              "options": ["Milimét (mm)", "Xentimét (cm)", "Mét (m)", "Kilômét (km)"],
+              "correct": "Mét (m)"
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 4: Trong tế bào, vật chất di truyền được lưu giữ chủ yếu ở bộ phận nào?",
+              "options": ["Màng tế bào", "Tế bào chất", "Nhân tế bào (hoặc vùng nhân)", "Lục lạp"],
+              "correct": "Nhân tế bào (hoặc vùng nhân)"
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 5: Khi sử dụng thang nhiệt độ Celsius, nhiệt độ sôi của nước (ở điều kiện tiêu chuẩn) là bao nhiêu?",
+              "options": ["0 °C", "37 °C", "100 °C", "212 °C"],
+              "correct": "100 °C"
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 6: Trường hợp nào sau đây là lợi ích (tác dụng có ích) của lực ma sát?",
+              "options": ["Giúp con người đi lại không bị trượt ngã.", "Làm mòn xích xe đạp và các chi tiết máy.", "Cản trở chuyển động của các vật.", "Làm giảm hiệu suất của máy móc."],
+              "correct": "Giúp con người đi lại không bị trượt ngã."
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 7: Thực vật trong tự nhiên được chia thành những nhóm chính nào?",
+              "options": ["Động vật có xương sống và Động vật không xương sống.", "Rêu, Dương xỉ, Hạt trần và Hạt kín.", "Giới Khởi sinh, Giới Nguyên sinh, Nấm, Thực vật và Động vật.", "Trùng roi, Trùng giày và Tảo."],
+              "correct": "Rêu, Dương xỉ, Hạt trần và Hạt kín."
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 8: Chất khí nào chiếm tỉ lệ phần trăm thể tích lớn nhất (khoảng 78%) trong không khí?",
+              "options": ["Oxygen", "Carbon dioxide", "Nitrogen", "Argon và hơi nước"],
+              "correct": "Nitrogen"
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 9: Dạng năng lượng nào ẩn chứa trong các loại lương thực, thực phẩm mà chúng ta ăn hằng ngày?",
+              "options": ["Điện năng", "Hóa năng", "Quang năng", "Nhiệt năng"],
+              "correct": "Hóa năng"
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 10: Nhóm động vật nào sau đây thuộc Động vật có xương sống?",
+              "options": ["Ruột khoang, Giun, Thân mềm, Chân khớp.", "Cá, Lưỡng cư, Bò sát, Chim, Thú.", "San hô, Sứa, Hải quỳ.", "Nhện, Rết, Châu chấu, Tôm."],
+              "correct": "Cá, Lưỡng cư, Bò sát, Chim, Thú."
+            },
+            {
+              "type": "dung-sai",
+              "question": "Câu 11: Khoa học tự nhiên là ngành khoa học chỉ nghiên cứu về các hiện tượng xã hội và lịch sử của con người.",
+              "correct": "Sai"
+            },
+            {
+              "type": "dung-sai",
+              "question": "Câu 12: Mọi cơ thể sống, từ đơn bào đến đa bào, đều được cấu tạo từ đơn vị cơ bản là tế bào.",
+              "correct": "Đúng"
+            },
+            {
+              "type": "dung-sai",
+              "question": "Câu 13: Lực hấp dẫn là lực hút giữa các vật có khối lượng, ví dụ như lực hút của Trái Đất tác dụng lên quả táo đang rơi.",
+              "correct": "Đúng"
+            },
+            {
+              "type": "dung-sai",
+              "question": "Câu 14: Năng lượng có thể tự sinh ra và tự mất đi, không thể chuyển hóa từ dạng này sang dạng khác.",
+              "correct": "Sai"
+            },
+            {
+              "type": "dung-sai",
+              "question": "Câu 15: Virus là dạng sống đơn giản, chưa có cấu tạo tế bào và chỉ sống kí sinh nội bào bắt buộc.",
+              "correct": "Đúng"
+            },
+            {
+              "type": "dung-sai",
+              "question": "Câu 16: Rêu là nhóm thực vật bậc thấp, thường mọc thành từng thảm, chưa có rễ chính thức và chưa có mạch dẫn.",
+              "correct": "Đúng"
+            },
+            {
+              "type": "dung-sai",
+              "question": "Câu 17: Nhiên liệu hóa thạch (như than đá, dầu mỏ) là nguồn năng lượng tái tạo, có thể phục hồi trong thời gian ngắn và không bao giờ cạn kiệt.",
+              "correct": "Sai"
+            },
+            {
+              "type": "dung-sai",
+              "question": "Câu 18: Sự nóng chảy là quá trình chất chuyển từ thể rắn sang thể lỏng khi tăng nhiệt độ.",
+              "correct": "Đúng"
+            },
+            {
+              "type": "dung-sai",
+              "question": "Câu 19: Trọng lượng của một vật có khối lượng 1 kg xấp xỉ bằng 10 Newton (N).",
+              "correct": "Đúng"
+            },
+            {
+              "type": "dung-sai",
+              "question": "Câu 20: Khi đo khối lượng của một vật bằng cân đồng hồ, ta phải đặt mắt nhìn theo hướng vuông góc với mặt cân để đọc kết quả chính xác.",
+              "correct": "Đúng"
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 21: Lực tiếp xúc xuất hiện khi vật (hoặc đối tượng) gây ra lực có ________ với vật (hoặc đối tượng) chịu tác dụng của lực.",
+              "options": ["khoảng cách", "sự đẩy", "sự tiếp xúc", "lực hút"],
+              "correct": "sự tiếp xúc"
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 22: Để bảo vệ môi trường và đảm bảo an ninh năng lượng, chúng ta nên tăng cường sử dụng các nguồn năng lượng ________ như năng lượng gió và năng lượng Mặt Trời.",
+              "options": ["hóa thạch", "tái tạo", "cạn kiệt", "gây ô nhiễm"],
+              "correct": "tái tạo"
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 23: ________ là số đo lượng chất của một vật.",
+              "options": ["Khối lượng", "Trọng lượng", "Chiều dài", "Thể tích"],
+              "correct": "Khối lượng"
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 24: Vi khuẩn là nhóm sinh vật có cấu tạo tế bào ________, kích thước siêu hiển vi và phân bố rộng rãi trong tự nhiên.",
+              "options": ["nhân thực", "nhân sơ", "đa bào", "không nhân"],
+              "correct": "nhân sơ"
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 25: Dung dịch là hỗn hợp ________ của chất tan và dung môi.",
+              "options": ["không đồng nhất", "tách lớp", "đồng nhất", "vón cục"],
+              "correct": "đồng nhất"
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 26: Trong nguyên tắc phân loại thế giới sống, các bậc phân loại từ nhỏ đến lớn được sắp xếp theo trật tự: Loài -> Chi/giống -> ________ -> Bộ -> Lớp -> Ngành -> Giới.",
+              "options": ["Nhóm", "Họ", "Nòi", "Nhánh"],
+              "correct": "Họ"
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 27: Khi một chiếc cung được kéo căng, năng lượng tích luỹ trong cánh cung bị uốn cong được gọi là ________.",
+              "options": ["thế năng đàn hồi", "thế năng hấp dẫn", "động năng", "quang năng"],
+              "correct": "thế năng đàn hồi"
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 28: Oxygen là chất khí không màu, không mùi, không vị, nặng hơn không khí và ________ trong nước.",
+              "options": ["hòa tan hoàn toàn", "tạo kết tủa", "tan rất nhiều", "tan ít"],
+              "correct": "tan ít"
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 29: ________ là loại lực không tiếp xúc, ví dụ điển hình là lực Trái Đất hút Mặt Trăng hoặc nam châm hút viên bi sắt.",
+              "options": ["Lực ma sát", "Lực đẩy Archimedes", "Lực hấp dẫn", "Lực đàn hồi của lò xo"],
+              "correct": "Lực hấp dẫn"
+            },
+            {
+              "type": "trac-nghiem",
+              "question": "Câu 30: Hệ thống phân loại năm giới sinh vật bao gồm: Khởi sinh, ________, Nấm, Thực vật và Động vật.",
+              "options": ["Vi khuẩn", "Nguyên sinh", "Virus", "Vi sinh vật"],
+              "correct": "Nguyên sinh"
+            }
+                    ];
+
+        // Biến hệ thống quản lý luồng game
+        let studentName = "";
+        let currentSection = 1; // Từ 1 đến 3
+        let startTime;
+        let timerInterval;
+        
+        // Mảng lưu trữ Điểm và Thời gian riêng biệt của 3 phần (Index 0, 1, 2 tương ứng Phần 1, 2, 3)
+        let scores = [0, 0, 0];
+        let times = [0, 0, 0];
+
+        function startQuiz() {
+            studentName = document.getElementById("studentName").value.trim();
+            if (!studentName) {
+                alert("Bạn quên nhập tên kìa!");
+                return;
+            }
+
+            document.getElementById("login-screen").classList.add("hidden");
+            document.getElementById("display-name").innerText = "Học sinh: " + studentName;
+            
+            // Khởi động Phần 1
+            loadSection(currentSection);
+        }
+
+        function loadSection(sectionNum) {
+            // 1. Cập nhật Tiêu đề
+            document.getElementById("section-title").innerText = `PHẦN ${sectionNum}: ${sectionNum === 1 ? 'KHỞI ĐỘNG' : (sectionNum === 2 ? 'VƯỢT CHƯỚNG NGẠI VẬT' : 'GIẢI MÃ HÌNH HỌC')}`;
+            document.getElementById("btn-submit-text").innerText = `PHẦN ${sectionNum}`;
+
+            const container = document.getElementById("questions-container");
+            container.innerHTML = ""; // Xóa dữ liệu cũ
+
+            const startIndex = (sectionNum - 1) * 20;
+            const endIndex = sectionNum * 20;
+
+            let allHtml = ""; // Biến để tích luỹ toàn bộ HTML của 20 câu hỏi
+
+            // 2. Vòng lặp chỉ dùng để tạo HTML câu hỏi
+            for (let i = startIndex; i < endIndex; i++) {
+                if(!questions[i]) break; // Phòng hờ nếu mảng không đủ 60 câu
+
+                let q = questions[i];
+                let html = `<div class="bg-gray-50 p-4 rounded shadow-sm border border-gray-200"><p class="font-bold mb-3 text-lg text-gray-800">${q.question}</p>`;
+                
+                if (q.type === "trac-nghiem") {
+                    q.options.forEach(opt => {
+                        html += `<label class="block mb-2 cursor-pointer hover:bg-orange-100 p-2 rounded transition"><input type="radio" name="q${i}" value="${opt}" class="mr-2 w-4 h-4 text-orange-500"> <span class="text-md">${opt}</span></label>`;
+                    });
+                } else if (q.type === "tra-loi-ngan") {
+                    html += `<input type="text" id="q${i}" class="w-full p-3 border border-gray-300 rounded focus:ring-2 focus:ring-orange-500 outline-none font-bold text-blue-700" placeholder="Nhập đáp án của bạn...">`;
+                } else if (q.type === "dung-sai") {
+                    html += `<label class="block mb-2 cursor-pointer hover:bg-green-100 p-2 rounded transition"><input type="radio" name="q${i}" value="Đúng" class="mr-2 w-4 h-4"> <span class="font-bold text-green-700">Đúng</span></label>`;
+                    html += `<label class="block mb-2 cursor-pointer hover:bg-red-100 p-2 rounded transition"><input type="radio" name="q${i}" value="Sai" class="mr-2 w-4 h-4"> <span class="font-bold text-red-700">Sai</span></label>`;
+                }
+                html += `</div>`;
+                
+                allHtml += html; // Gộp HTML của câu hỏi này vào biến tổng
+            }            
+
+            // 3. Đổ toàn bộ HTML vào DOM (chỉ 1 lần duy nhất)
+            container.innerHTML = allHtml;
+
+            // 4. Gọi MathJax render SAU KHI HTML đã nằm trong DOM
+            if (window.MathJax) {
+                MathJax.typesetClear([container]);
+                MathJax.typesetPromise([container]).then(() => {
+                    console.log('Đã render xong công thức toán học!');
+                });
+            }
+
+            // 5. Chuyển đổi màn hình
+            document.getElementById("break-screen").classList.add("hidden");
+            document.getElementById("lobby-screen")?.classList.add("hidden"); 
+            document.getElementById("quiz-screen").classList.remove("hidden");
+            window.scrollTo(0, 0);
+
+            // 6. Xử lý Timer đếm giờ
+            if(timerInterval) clearInterval(timerInterval); // Xóa bộ đếm cũ nếu có
+            document.getElementById("timer").innerText = "0";
+            startTime = Date.now();
+            
+            timerInterval = setInterval(() => {
+                const elapsedTime = Math.floor((Date.now() - startTime) / 1000);
+                document.getElementById("timer").innerText = elapsedTime;
+            }, 1000);
+        }
+
+        function submitSection() {
+            if (!confirm(`Bạn có chắc muốn nộp Phần ${currentSection}? Vẫn còn thời gian để kiểm tra lại đó!`)) return;
+
+            // Chốt thời gian phần này
+            clearInterval(timerInterval);
+            const timeTaken = Math.floor((Date.now() - startTime) / 1000);
+            times[currentSection - 1] = timeTaken;
+
+            // Chấm điểm 20 câu của phần này
+            let score = 0;
+            const startIndex = (currentSection - 1) * 20;
+            const endIndex = currentSection * 20;
+
+            for (let i = startIndex; i < endIndex; i++) {
+                if(!questions[i]) break;
+                let q = questions[i];
+
+                if (q.type === "trac-nghiem" || q.type === "dung-sai") {
+                    const selected = document.querySelector(`input[name="q${i}"]:checked`);
+                    if (selected && selected.value.trim() === q.correct) score += 10;
+                } else if (q.type === "tra-loi-ngan") {
+                    const answerInput = document.getElementById(`q${i}`);
+                    if(answerInput) {
+                        const answer = answerInput.value.trim().toLowerCase();
+                        if (answer === q.correct.toLowerCase()) score += 10;
+                    }
+                }
+            }
+            scores[currentSection - 1] = score;
+
+            document.getElementById("quiz-screen").classList.add("hidden");
+
+            // Kiểm tra xem đã là phần cuối chưa?
+            if (currentSection < 3) {
+                // Nếu chưa, hiện Trạm dừng chân
+                document.getElementById("break-title").innerText = `Đã nộp xong Phần ${currentSection}!`;
+                document.getElementById("section-score").innerText = score;
+                document.getElementById("section-time").innerText = timeTaken;
+                document.getElementById("break-screen").classList.remove("hidden");
+            } else {
+                // Nếu đã xong Phần 3, tính tổng và hiển thị Kết quả cuối
+                calculateFinalResult();
+            }
+        }
+
+        function nextSection() {
+            currentSection++; // Tăng phần lên 2 hoặc 3
+            loadSection(currentSection);
+        }
+
+        function calculateFinalResult() {
+            // Cộng dồn 3 mảng
+            const totalScore = scores.reduce((a, b) => a + b, 0);
+            const totalTime = times.reduce((a, b) => a + b, 0);
+
+            document.getElementById("res-p1").innerText = `${scores[0]}/200 (${times[0]}s)`;
+            document.getElementById("res-p2").innerText = `${scores[1]}/200 (${times[1]}s)`;
+            document.getElementById("res-p3").innerText = `${scores[2]}/200 (${times[2]}s)`;
+            
+            document.getElementById("final-score").innerText = totalScore;
+            document.getElementById("final-time").innerText = totalTime;
+
+            document.getElementById("result-screen").classList.remove("hidden");
+
+            // Gửi dữ liệu TỔNG về hệ thống
+            sendDataToSheet(studentName, totalScore, totalTime);
+        }
+
+        function sendDataToSheet(name, totalScore, totalTime) {
+            const payload = {
+                action: "save_toan_pizza", // Kích hoạt đúng Case 11 trên Apps Script
+                hoTen: name,
+                diem: totalScore,
+                thoiGian: totalTime
+            };
+
+            fetch(GOOGLE_APP_SCRIPT_URL, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            })
+            .then(() => {
+                document.getElementById("status-msg").innerHTML = "✅ Dữ liệu đã được khóa. Hãy chờ Thầy tổng hợp bảng xếp hạng Pizza!";
+                document.getElementById("status-msg").classList.replace("text-gray-700", "text-green-600");
+            })
+            .catch(error => {
+                document.getElementById("status-msg").innerText = "❌ Lỗi mạng! Chụp ngay màn hình này gửi cho thầy nhé!";
+                document.getElementById("status-msg").classList.replace("text-gray-700", "text-red-600");
+            });
+        }
+    </script>
+</body>
+</html>
